@@ -47,6 +47,10 @@
       使用说明
     </a>
     <span> • </span>
+    <a href="README.zh-CN.md">
+      本分支的批量导出修复
+    </a>
+    <span> • </span>
     <a href="#下载发行版">
       下载地址
     </a>

@@ -24,12 +24,20 @@ class OutputTxtIndividual(Output):
             pass
         else:
             textOut += f'[Error] OCR failed. Code: {res["code"]}, Msg: {res["data"]}\n【异常】OCR识别失败。\n'
-        # 输出文件
         if self.outputSource:  # 输出到原始路径
-            p, _ = os.path.splitext(res["path"])  # 原路径去除扩展名
-            path = p + ".txt"
+            base, _ = os.path.splitext(res["path"])
         else:  # 输出到指定路径
-            f, _ = os.path.splitext(res["fileName"])  # 原文件名去除扩展名
-            path = f"{self.dir}/{f}.txt"
-        with open(path, "w", encoding="utf-8") as f:  # 追加写入同名本地文件
+            name, _ = os.path.splitext(res["fileName"])
+            base = os.path.join(self.dir, name)
+        # 独占创建，重名时保留已有文件。
+        path = base + ".txt"
+        index = 2
+        while True:
+            try:
+                f = open(path, "x", encoding="utf-8")
+                break
+            except FileExistsError:
+                path = f"{base} ({index}).txt"
+                index += 1
+        with f:
             f.write(textOut)

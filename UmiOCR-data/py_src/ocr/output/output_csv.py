@@ -22,8 +22,7 @@ class OutputCsv(Output):
         self.fileName = argd["outputFileName"]  # 文件名
         self.outputPath = f"{self.dir}/{self.fileName}.csv"  # 输出路径
         self.ignoreBlank = argd["ignoreBlank"]  # 忽略空白文件
-        self.writeLists = []  # 输出内容列表
-        self.writeText = ""  # 输出内容字符串
+        self.writeLists = [["Name", "OCR", "Path"]]  # 输出内容列表（含表头）
         try:  # 覆盖创建临时文件
             with open(self.outputPath, "w", encoding="utf-8") as f:
                 pass
@@ -42,29 +41,27 @@ class OutputCsv(Output):
         else:
             textOut = f'[Error] OCR failed. Code: {res["code"]}, Msg: {res["data"]} .\n'
         self.writeLists.append([name, textOut, path])
-        self.writeText += textOut
 
     def onEnd(self):  # 结束时保存。
-        # 顺序测试编码优先级列表，获取保存编码
+        # 按优先级选择能无损还原所有列的编码。
         encoding = "utf-8"
         for e in self.encodings:
             try:
-                self.writeText.encode(e)
-                encoding = e
-                break
-            # except UnicodeEncodeError:
-            except Exception:
-                pass
+                if all(
+                    value.encode(e).decode(e) == value
+                    for row in self.writeLists
+                    for value in row
+                ):
+                    encoding = e
+                    break
+            except (LookupError, UnicodeError):
+                continue
         logger.info(f"csv encoding: {encoding}")
         # 创建文件、输出
-        headers = ["Name", "OCR", "Path"]  # 表头
         try:
             with open(
                 self.outputPath, "w", encoding=encoding, newline=""
             ) as f:  # 覆盖创建文件
-                writer = csv.writer(f)
-                writer.writerow(headers)  # 写入CSV表头
-                for writeList in self.writeLists:
-                    writer.writerow(writeList)  # 写入CSV内容
+                csv.writer(f).writerows(self.writeLists)
         except Exception as e:
             raise Exception(f"Failed to write csv file. {e}\n写入csv文件失败。")
